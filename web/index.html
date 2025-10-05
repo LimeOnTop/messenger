@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Messenger</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;
+            margin: 0;
+            background: #0b1220;
+            color: #e6e6e6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        #status {
+            font-size: 12px;
+            opacity: .8;
+        }
+
+        .chat {
+            border: 1px solid #24324a;
+            border-radius: 8px;
+            background: #111a2b;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            height: calc(100vh - 120px);
+        }
+
+        #messages {
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .msg {
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: #15233a;
+            margin: 8px 0;
+            word-break: break-word;
+        }
+
+        .msg .meta {
+            font-size: 12px;
+            opacity: .75;
+            margin-bottom: 4px;
+        }
+
+        .sys {
+            opacity: .7;
+            font-size: 12px;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid #24324a;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid #2c3e5d;
+            background: #0e1729;
+            color: #e6e6e6;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid #2c3e5d;
+            background: #1a2a44;
+            color: #e6e6e6;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: default;
+        }
+    </style>
+    <script>
+        let ws;
+        const qs = (s) => document.querySelector(s);
+        function appendMessage(username, text, ts) {
+            const el = document.createElement('div');
+            el.className = 'msg';
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            const time = ts ? new Date(ts).toLocaleTimeString() : '';
+            meta.textContent = (username || 'Гость') + (time ? (' • ' + time) : '');
+            const body = document.createElement('div');
+            body.textContent = text;
+            el.appendChild(meta);
+            el.appendChild(body);
+            qs('#messages').appendChild(el);
+            qs('#messages').scrollTop = qs('#messages').scrollHeight;
+        }
+        function appendSystem(text) {
+            const el = document.createElement('div');
+            el.className = 'msg sys';
+            el.textContent = text;
+            qs('#messages').appendChild(el);
+            qs('#messages').scrollTop = qs('#messages').scrollHeight;
+        }
+        function connect() {
+            const loc = window.location;
+            const proto = loc.protocol === 'https:' ? 'wss' : 'ws';
+            const url = proto + '://' + loc.host + '/ws';
+            ws = new WebSocket(url);
+            ws.onopen = () => { qs('#status').textContent = 'online'; qs('#send').disabled = false; appendSystem('connected'); };
+            ws.onclose = () => { qs('#status').textContent = 'offline'; qs('#send').disabled = true; appendSystem('disconnected'); setTimeout(connect, 1500); };
+            ws.onmessage = (ev) => {
+                const lines = ev.data.split('\n');
+                lines.forEach(line => {
+                    if (!line) return;
+                    try {
+                        const msg = JSON.parse(line);
+                        appendMessage(msg.username, msg.text, msg.timestamp);
+                    } catch (_) { /* ignore non-JSON */ }
+                });
+            };
+            ws.onerror = () => { appendSystem('error'); };
+        }
+        function send(ev) {
+            ev.preventDefault();
+            const input = qs('#input');
+            const uname = qs('#username');
+            const text = input.value.trim();
+            const username = (uname && uname.value.trim()) || 'Гость';
+            if (!text || ws.readyState !== WebSocket.OPEN) return;
+            const payload = { username, text, timestamp: new Date().toISOString() };
+            ws.send(JSON.stringify(payload));
+            input.value = '';
+            input.focus();
+        }
+        window.addEventListener('load', () => {
+            connect();
+            qs('#form').addEventListener('submit', send);
+        });
+    </script>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Messenger2</h1>
+            <div id="status">connecting…</div>
+        </header>
+        <div class="chat">
+            <div id="messages"></div>
+            <form id="form">
+                <input id="username" type="text" placeholder="Ваше имя" autocomplete="name" style="max-width: 200px" />
+                <input id="input" type="text" placeholder="Напишите сообщение и нажмите Enter" autocomplete="off" />
+                <button id="send" type="submit" disabled>Отправить</button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=Messenger2 WebSocket Server
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+ExecStart=/usr/local/bin/messenger2 --config /etc/messenger2/config.yaml
+WorkingDirectory=/etc/messenger2
+Restart=always
+RestartSec=3
+Environment=GOMEMLIMIT=512MiB
+
+[Install]
+WantedBy=multi-user.target

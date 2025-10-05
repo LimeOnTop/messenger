@@ -1,0 +1,21 @@
+http:
+  addr: "127.0.0.1:8080"
+  readBuffer: 1024
+  writeBuffer: 1024
+
+redis:
+  enabled: true
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+  listKey: "chat:recent"
+  maxLen: 200
+
+kafka:
+  enabled: false
+  brokers: ["localhost:9092"]
+  topic: "chat-messages"
+  group: "chat-broadcasters"
+
+history:
+  replayCount: 50
