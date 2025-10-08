@@ -6,15 +6,10 @@ import (
 	"log"
 	"time"
 
+	"messenger2/internal/entities"
+
 	"github.com/segmentio/kafka-go"
 )
-
-// ChatMessage mirrors the chat payload flowing through Kafka.
-type ChatMessage struct {
-	Username  string    `json:"username"`
-	Text      string    `json:"text"`
-	Timestamp time.Time `json:"timestamp"`
-}
 
 // KafkaBus publishes and consumes chat messages from a Kafka topic.
 type KafkaBus struct {
@@ -45,7 +40,7 @@ func NewKafkaBus(brokers []string, topic, groupID string) *KafkaBus {
 }
 
 // Publish sends a message to the topic.
-func (k *KafkaBus) Publish(ctx context.Context, msg ChatMessage) error {
+func (k *KafkaBus) Publish(ctx context.Context, msg entities.Message) error {
 	b, err := json.Marshal(msg)
 	if err != nil {
 		return err
@@ -54,7 +49,7 @@ func (k *KafkaBus) Publish(ctx context.Context, msg ChatMessage) error {
 }
 
 // Consume runs a loop and passes each consumed message to handler.
-func (k *KafkaBus) Consume(ctx context.Context, handler func(ChatMessage)) error {
+func (k *KafkaBus) Consume(ctx context.Context, handler func(entities.Message)) error {
 	if k.reader == nil {
 		return nil
 	}
@@ -68,7 +63,7 @@ func (k *KafkaBus) Consume(ctx context.Context, handler func(ChatMessage)) error
 			time.Sleep(time.Second)
 			continue
 		}
-		var cm ChatMessage
+		var cm entities.Message
 		if err := json.Unmarshal(m.Value, &cm); err == nil {
 			handler(cm)
 		}

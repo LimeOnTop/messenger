@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"messenger2/internal/bus"
+	"messenger2/internal/entities"
 	"messenger2/internal/store"
 )
 
@@ -16,7 +17,7 @@ type Hub struct {
 	clients map[*Client]bool
 
 	// Inbound messages from the clients.
-	broadcast chan ChatMessage
+	broadcast chan entities.Message
 
 	// Register requests from the clients.
 	register chan *Client
@@ -37,7 +38,7 @@ type Hub struct {
 // NewHub creates a new Hub instance with default buffer sizes.
 func NewHub() *Hub {
 	return &Hub{
-		broadcast:     make(chan ChatMessage, 256),
+		broadcast:     make(chan entities.Message, 256),
 		register:      make(chan *Client, 64),
 		unregister:    make(chan *Client, 64),
 		clients:       make(map[*Client]bool),
@@ -59,7 +60,7 @@ func (h *Hub) Run() {
 				cancel()
 				if err == nil {
 					for _, m := range history {
-						b, _ := json.Marshal(ChatMessage{Username: m.Username, Text: m.Text, Timestamp: m.Timestamp})
+						b, _ := json.Marshal(entities.Message{Username: m.Username, Text: m.Text, Timestamp: m.Timestamp})
 						select {
 						case client.send <- b:
 						default:
@@ -76,13 +77,13 @@ func (h *Hub) Run() {
 			// Persist to store if configured.
 			if h.msgStore != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-				_ = h.msgStore.Add(ctx, store.Message{Username: message.Username, Text: message.Text, Timestamp: message.Timestamp})
+				_ = h.msgStore.Add(ctx, entities.Message{Username: message.Username, Text: message.Text, Timestamp: message.Timestamp})
 				cancel()
 			}
 			// Publish to Kafka if configured.
 			if h.kafka != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-				_ = h.kafka.Publish(ctx, bus.ChatMessage{Username: message.Username, Text: message.Text, Timestamp: message.Timestamp})
+				_ = h.kafka.Publish(ctx, entities.Message{Username: message.Username, Text: message.Text, Timestamp: message.Timestamp})
 				cancel()
 			}
 			b, _ := json.Marshal(message)
@@ -106,7 +107,7 @@ func (h *Hub) AttachStore(s *store.RedisStore) { h.msgStore = s }
 func (h *Hub) AttachKafka(k *bus.KafkaBus) { h.kafka = k }
 
 // Broadcast allows external producers (e.g., Kafka consumer) to feed messages into the hub.
-func (h *Hub) Broadcast(m ChatMessage) {
+func (h *Hub) Broadcast(m entities.Message) {
 	h.broadcast <- m
 }
 

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"messenger2/internal/entities"
+
 	"github.com/gorilla/websocket"
 )
 
@@ -54,7 +56,7 @@ func (c *Client) readPump() {
 			}
 			break
 		}
-		var incoming ChatMessage
+		var incoming entities.Message
 		if err := json.Unmarshal(message, &incoming); err != nil {
 			continue
 		}

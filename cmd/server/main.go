@@ -9,6 +9,7 @@ import (
 
 	"messenger2/internal/bus"
 	"messenger2/internal/config"
+	"messenger2/internal/entities"
 	ih "messenger2/internal/http"
 	"messenger2/internal/store"
 	"messenger2/internal/ws"
@@ -54,8 +55,8 @@ func main() {
 		// start consumer loop to rebroadcast consumed messages (idempotent)
 		go func() {
 			ctx := context.Background()
-			if err := k.Consume(ctx, func(m bus.ChatMessage) {
-				hub.Broadcast(ws.ChatMessage{Username: m.Username, Text: m.Text, Timestamp: m.Timestamp})
+			if err := k.Consume(ctx, func(m entities.Message) {
+				hub.Broadcast(entities.Message{Username: m.Username, Text: m.Text, Timestamp: m.Timestamp})
 			}); err != nil {
 				log.Printf("kafka consume stopped: %v", err)
 			}

@@ -3,17 +3,11 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"time"
+
+	"messenger2/internal/entities"
 
 	"github.com/redis/go-redis/v9"
 )
-
-// Message is a persistable representation of a chat message.
-type Message struct {
-	Username  string    `json:"username"`
-	Text      string    `json:"text"`
-	Timestamp time.Time `json:"timestamp"`
-}
 
 // RedisStore persists and retrieves recent messages using a Redis list.
 type RedisStore struct {
@@ -30,7 +24,7 @@ func NewRedisStore(addr, password string, db int, listKey string, maxLen int64) 
 }
 
 // Add appends a message to the tail of the list and trims it to maxLen.
-func (s *RedisStore) Add(ctx context.Context, m Message) error {
+func (s *RedisStore) Add(ctx context.Context, m entities.Message) error {
 	b, err := json.Marshal(m)
 	if err != nil {
 		return err
@@ -43,7 +37,7 @@ func (s *RedisStore) Add(ctx context.Context, m Message) error {
 }
 
 // Recent fetches up to limit most recent messages (oldest to newest).
-func (s *RedisStore) Recent(ctx context.Context, limit int64) ([]Message, error) {
+func (s *RedisStore) Recent(ctx context.Context, limit int64) ([]entities.Message, error) {
 	if limit <= 0 || limit > s.maxLen {
 		limit = s.maxLen
 	}
@@ -51,9 +45,9 @@ func (s *RedisStore) Recent(ctx context.Context, limit int64) ([]Message, error)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Message, 0, len(vals))
+	out := make([]entities.Message, 0, len(vals))
 	for _, v := range vals {
-		var m Message
+		var m entities.Message
 		if err := json.Unmarshal([]byte(v), &m); err == nil {
 			out = append(out, m)
 		}
